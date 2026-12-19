@@ -1,0 +1,1527 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== PRIMITIVES & IDENTITY ====================
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedAdminEmail() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'thaxjin168@gmail.com';
+    }
+
+    function isAdmin() {
+      return isVerifiedAdminEmail()
+        || (isSignedIn()
+          && request.auth.token.email_verified == true
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) || (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isValidPlacement(val) {
+      return val in ['pre_link', 'top_banner', 'in_feed', 'sticky_bottom', 'popup'];
+    }
+
+    function isValidSizePreset(val) {
+      return val in ['728x90', '300x250', '320x50', 'square', 'full_width', 'popup', 'custom'];
+    }
+
+    function isOptionalCoinDiscountEvent(data) {
+      return !('coinDiscountEvent' in data) || (
+        data.coinDiscountEvent is map
+        && data.coinDiscountEvent.keys().hasAll([
+          'enabled', 'title', 'startDateIso', 'durationHours', 'recurrence',
+          'cooldownHours', 'targetMode', 'selectedMovieIds', 'autoRandomEnabled',
+          'randomPickCount', 'randomSeed', 'discountMode', 'discountPercent',
+          'discountFixedCoins', 'recommendedMinPercent', 'recommendedMaxPercent'
+        ])
+        && data.coinDiscountEvent.keys().hasOnly([
+          'enabled', 'title', 'startDateIso', 'durationHours', 'recurrence',
+          'cooldownHours', 'targetMode', 'selectedMovieIds', 'autoRandomEnabled',
+          'randomPickCount', 'randomSeed', 'discountMode', 'discountPercent',
+          'discountFixedCoins', 'recommendedMinPercent', 'recommendedMaxPercent'
+        ])
+        && data.coinDiscountEvent.enabled is bool
+        && isValidString(data.coinDiscountEvent.title, 0, 120)
+        && isValidString(data.coinDiscountEvent.startDateIso, 0, 40)
+        && data.coinDiscountEvent.durationHours is number && data.coinDiscountEvent.durationHours >= 1 && data.coinDiscountEvent.durationHours <= 744
+        && data.coinDiscountEvent.recurrence in ['monthly_auto', 'weekly_auto', 'interval_auto', 'once']
+        && data.coinDiscountEvent.cooldownHours is number && data.coinDiscountEvent.cooldownHours >= 0 && data.coinDiscountEvent.cooldownHours <= 8760
+        && data.coinDiscountEvent.targetMode in ['all_coin_movies', 'selected_movies']
+        && data.coinDiscountEvent.selectedMovieIds is list && data.coinDiscountEvent.selectedMovieIds.size() <= 100
+        && (data.coinDiscountEvent.selectedMovieIds.size() == 0 || data.coinDiscountEvent.selectedMovieIds[0] is string)
+        && data.coinDiscountEvent.autoRandomEnabled is bool
+        && data.coinDiscountEvent.randomPickCount is number && data.coinDiscountEvent.randomPickCount >= 1 && data.coinDiscountEvent.randomPickCount <= 50
+        && data.coinDiscountEvent.randomSeed is number && data.coinDiscountEvent.randomSeed >= 1 && data.coinDiscountEvent.randomSeed <= 999999999
+        && data.coinDiscountEvent.discountMode in ['recommended_auto', 'custom_percent', 'custom_fixed']
+        && data.coinDiscountEvent.discountPercent is number && data.coinDiscountEvent.discountPercent >= 1 && data.coinDiscountEvent.discountPercent <= 90
+        && data.coinDiscountEvent.discountFixedCoins is number && data.coinDiscountEvent.discountFixedCoins >= 1 && data.coinDiscountEvent.discountFixedCoins <= 100000
+        && data.coinDiscountEvent.recommendedMinPercent is number && data.coinDiscountEvent.recommendedMinPercent >= 5 && data.coinDiscountEvent.recommendedMinPercent <= 80
+        && data.coinDiscountEvent.recommendedMaxPercent is number && data.coinDiscountEvent.recommendedMaxPercent >= 5 && data.coinDiscountEvent.recommendedMaxPercent <= 90
+      );
+    }
+
+    function isOptionalAntiFraudConfig(data) {
+      return !('antiFraudConfig' in data) || (
+        data.antiFraudConfig is map
+        && data.antiFraudConfig.keys().hasAll([
+          'enabled', 'blockSameFingerprint', 'blockSameIp',
+          'blockVpnProxy', 'blockVpsDatacenter', 'blockBotHeadless',
+          'autoWarnOnFraud', 'maxWarningsBeforeBlock', 'defaultWarningMessage'
+        ])
+        && data.antiFraudConfig.keys().hasOnly([
+          'enabled', 'blockSameFingerprint', 'blockSameIp',
+          'blockVpnProxy', 'blockVpsDatacenter', 'blockBotHeadless',
+          'autoWarnOnFraud', 'maxWarningsBeforeBlock', 'defaultWarningMessage'
+        ])
+        && data.antiFraudConfig.enabled is bool
+        && data.antiFraudConfig.blockSameFingerprint is bool
+        && data.antiFraudConfig.blockSameIp is bool
+        && data.antiFraudConfig.blockVpnProxy is bool
+        && data.antiFraudConfig.blockVpsDatacenter is bool
+        && data.antiFraudConfig.blockBotHeadless is bool
+        && data.antiFraudConfig.autoWarnOnFraud is bool
+        && data.antiFraudConfig.maxWarningsBeforeBlock is number
+        && data.antiFraudConfig.maxWarningsBeforeBlock >= 1
+        && data.antiFraudConfig.maxWarningsBeforeBlock <= 20
+        && isValidString(data.antiFraudConfig.defaultWarningMessage, 0, 500)
+      );
+    }
+
+    function isOptionalHumanVerifyGuide(data) {
+      return !('humanVerifyGuide' in data) || (
+        data.humanVerifyGuide is map
+        && data.humanVerifyGuide.keys().hasAll([
+          'enabled', 'preset', 'customSymbol', 'customImageUrl',
+          'khmerHeadline', 'khmerCondition', 'englishHeadline', 'englishCondition'
+        ])
+        && data.humanVerifyGuide.keys().hasOnly([
+          'enabled', 'preset', 'customSymbol', 'customImageUrl',
+          'khmerHeadline', 'khmerCondition', 'englishHeadline', 'englishCondition'
+        ])
+        && data.humanVerifyGuide.enabled is bool
+        && data.humanVerifyGuide.preset in [
+          'character_guide', 'character_robot', 'character_detective',
+          'symbol_pointer', 'symbol_shield', 'symbol_target',
+          'custom_symbol', 'custom_image'
+        ]
+        && isValidString(data.humanVerifyGuide.customSymbol, 0, 24)
+        && isValidString(data.humanVerifyGuide.customImageUrl, 0, 450000)
+        && isValidString(data.humanVerifyGuide.khmerHeadline, 0, 160)
+        && isValidString(data.humanVerifyGuide.khmerCondition, 0, 300)
+        && isValidString(data.humanVerifyGuide.englishHeadline, 0, 160)
+        && isValidString(data.humanVerifyGuide.englishCondition, 0, 300)
+      );
+    }
+
+    function isOptionalContentProtection(data) {
+      return !('contentProtection' in data) || (
+        data.contentProtection is map
+        && data.contentProtection.keys().hasAll([
+          'enabled', 'blockDownloadTools', 'blockScreenCapture', 'blockAdBypass',
+          'useProtectedPlayer', 'dynamicWatermarkEnabled', 'notifyAdminOnViolation',
+          'notifyUserWarning', 'autoLockAfterViolations', 'warningMessage'
+        ])
+        && data.contentProtection.keys().hasOnly([
+          'enabled', 'blockDownloadTools', 'blockScreenCapture', 'blockAdBypass',
+          'useProtectedPlayer', 'dynamicWatermarkEnabled', 'notifyAdminOnViolation',
+          'notifyUserWarning', 'autoLockAfterViolations', 'warningMessage'
+        ])
+        && data.contentProtection.enabled is bool
+        && data.contentProtection.blockDownloadTools is bool
+        && data.contentProtection.blockScreenCapture is bool
+        && data.contentProtection.blockAdBypass is bool
+        && data.contentProtection.useProtectedPlayer is bool
+        && data.contentProtection.dynamicWatermarkEnabled is bool
+        && data.contentProtection.notifyAdminOnViolation is bool
+        && data.contentProtection.notifyUserWarning is bool
+        && data.contentProtection.autoLockAfterViolations is number
+        && data.contentProtection.autoLockAfterViolations >= 1
+        && data.contentProtection.autoLockAfterViolations <= 20
+        && isValidString(data.contentProtection.warningMessage, 0, 500)
+      );
+    }
+
+    function isOptionalAdRotationConfig(data) {
+      return !('adRotationConfig' in data) || (
+        data.adRotationConfig is map
+        && data.adRotationConfig.keys().hasAll([
+          'enabled', 'intervalMinutes', 'mode', 'applyToAds',
+          'applyToSponsors', 'applyToDistroKid', 'rotateImages', 'rotateLinks'
+        ])
+        && data.adRotationConfig.keys().hasOnly([
+          'enabled', 'intervalMinutes', 'mode', 'applyToAds',
+          'applyToSponsors', 'applyToDistroKid', 'rotateImages', 'rotateLinks'
+        ])
+        && data.adRotationConfig.enabled is bool
+        && data.adRotationConfig.intervalMinutes is number
+        && data.adRotationConfig.intervalMinutes >= 1
+        && data.adRotationConfig.intervalMinutes <= 1440
+        && data.adRotationConfig.mode in ['random', 'sequential']
+        && data.adRotationConfig.applyToAds is bool
+        && data.adRotationConfig.applyToSponsors is bool
+        && data.adRotationConfig.applyToDistroKid is bool
+        && data.adRotationConfig.rotateImages is bool
+        && data.adRotationConfig.rotateLinks is bool
+      );
+    }
+
+    function isOptionalAnnualSubscriptionDiscount(data) {
+      return !('annualSubscriptionDiscount' in data) || (
+        data.annualSubscriptionDiscount is map
+        && data.annualSubscriptionDiscount.keys().hasAll([
+          'enabled', 'title', 'discountMode', 'customPercent',
+          'randomMinPercent', 'randomMaxPercent', 'durationHours',
+          'eventMonth', 'eventDay', 'eventHour', 'eventMinute', 'randomSeed'
+        ])
+        && data.annualSubscriptionDiscount.keys().hasOnly([
+          'enabled', 'title', 'discountMode', 'customPercent',
+          'randomMinPercent', 'randomMaxPercent', 'durationHours',
+          'eventMonth', 'eventDay', 'eventHour', 'eventMinute', 'randomSeed'
+        ])
+        && data.annualSubscriptionDiscount.enabled is bool
+        && isValidString(data.annualSubscriptionDiscount.title, 0, 160)
+        && data.annualSubscriptionDiscount.discountMode in ['recommended_auto', 'random_range', 'custom_percent']
+        && data.annualSubscriptionDiscount.customPercent is number
+        && data.annualSubscriptionDiscount.customPercent >= 1
+        && data.annualSubscriptionDiscount.customPercent <= 90
+        && data.annualSubscriptionDiscount.randomMinPercent is number
+        && data.annualSubscriptionDiscount.randomMinPercent >= 1
+        && data.annualSubscriptionDiscount.randomMinPercent <= 85
+        && data.annualSubscriptionDiscount.randomMaxPercent is number
+        && data.annualSubscriptionDiscount.randomMaxPercent >= 1
+        && data.annualSubscriptionDiscount.randomMaxPercent <= 90
+        && data.annualSubscriptionDiscount.durationHours is number
+        && data.annualSubscriptionDiscount.durationHours >= 1
+        && data.annualSubscriptionDiscount.durationHours <= 744
+        && data.annualSubscriptionDiscount.eventMonth is number
+        && data.annualSubscriptionDiscount.eventMonth >= 1
+        && data.annualSubscriptionDiscount.eventMonth <= 12
+        && data.annualSubscriptionDiscount.eventDay is number
+        && data.annualSubscriptionDiscount.eventDay >= 1
+        && data.annualSubscriptionDiscount.eventDay <= 31
+        && data.annualSubscriptionDiscount.eventHour is number
+        && data.annualSubscriptionDiscount.eventHour >= 0
+        && data.annualSubscriptionDiscount.eventHour <= 23
+        && data.annualSubscriptionDiscount.eventMinute is number
+        && data.annualSubscriptionDiscount.eventMinute >= 0
+        && data.annualSubscriptionDiscount.eventMinute <= 59
+        && data.annualSubscriptionDiscount.randomSeed is number
+        && data.annualSubscriptionDiscount.randomSeed >= 1
+        && data.annualSubscriptionDiscount.randomSeed <= 999999999
+      );
+    }
+
+    function isOptionalAnnualCoinGiveaway(data) {
+      return !('annualCoinGiveaway' in data) || (
+        data.annualCoinGiveaway is map
+        && data.annualCoinGiveaway.keys().hasAll([
+          'enabled', 'title', 'totalPoolCoins', 'winnerCount', 'minCoinsPerWinner',
+          'eventMonth', 'eventDay', 'eventHour', 'eventMinute', 'autoRunOnOpen', 'messageTemplate'
+        ])
+        && data.annualCoinGiveaway.keys().hasOnly([
+          'enabled', 'title', 'totalPoolCoins', 'winnerCount', 'minCoinsPerWinner',
+          'eventMonth', 'eventDay', 'eventHour', 'eventMinute', 'autoRunOnOpen', 'messageTemplate'
+        ])
+        && data.annualCoinGiveaway.enabled is bool
+        && isValidString(data.annualCoinGiveaway.title, 0, 160)
+        && data.annualCoinGiveaway.totalPoolCoins is number
+        && data.annualCoinGiveaway.totalPoolCoins >= 1
+        && data.annualCoinGiveaway.totalPoolCoins <= 100000000
+        && data.annualCoinGiveaway.winnerCount is number
+        && data.annualCoinGiveaway.winnerCount >= 1
+        && data.annualCoinGiveaway.winnerCount <= 500
+        && data.annualCoinGiveaway.minCoinsPerWinner is number
+        && data.annualCoinGiveaway.minCoinsPerWinner >= 1
+        && data.annualCoinGiveaway.minCoinsPerWinner <= 1000000
+        && data.annualCoinGiveaway.eventMonth is number
+        && data.annualCoinGiveaway.eventMonth >= 1
+        && data.annualCoinGiveaway.eventMonth <= 12
+        && data.annualCoinGiveaway.eventDay is number
+        && data.annualCoinGiveaway.eventDay >= 1
+        && data.annualCoinGiveaway.eventDay <= 31
+        && data.annualCoinGiveaway.eventHour is number
+        && data.annualCoinGiveaway.eventHour >= 0
+        && data.annualCoinGiveaway.eventHour <= 23
+        && data.annualCoinGiveaway.eventMinute is number
+        && data.annualCoinGiveaway.eventMinute >= 0
+        && data.annualCoinGiveaway.eventMinute <= 59
+        && data.annualCoinGiveaway.autoRunOnOpen is bool
+        && isValidString(data.annualCoinGiveaway.messageTemplate, 0, 500)
+      );
+    }
+
+    function isOptionalAdRewardRandomConfig(data) {
+      return !('adRewardRandomConfig' in data) || (
+        data.adRewardRandomConfig is map
+        && data.adRewardRandomConfig.keys().hasAll([
+          'enabled', 'scheduleMode', 'minCoins', 'maxCoins', 'luckCurve',
+          'customValues', 'dailyVarianceEnabled', 'weeklyBoostEnabled', 'randomSeed'
+        ])
+        && data.adRewardRandomConfig.keys().hasOnly([
+          'enabled', 'scheduleMode', 'minCoins', 'maxCoins', 'luckCurve',
+          'customValues', 'dailyVarianceEnabled', 'weeklyBoostEnabled', 'randomSeed'
+        ])
+        && data.adRewardRandomConfig.enabled is bool
+        && data.adRewardRandomConfig.scheduleMode in ['fixed', 'daily', 'weekly', 'daily_weekly']
+        && data.adRewardRandomConfig.minCoins is number
+        && data.adRewardRandomConfig.minCoins >= 0.001
+        && data.adRewardRandomConfig.minCoins <= 10000
+        && data.adRewardRandomConfig.maxCoins is number
+        && data.adRewardRandomConfig.maxCoins >= data.adRewardRandomConfig.minCoins
+        && data.adRewardRandomConfig.maxCoins <= 10000
+        && data.adRewardRandomConfig.luckCurve in ['conservative', 'balanced', 'generous']
+        && data.adRewardRandomConfig.customValues is list
+        && data.adRewardRandomConfig.customValues.size() <= 24
+        && (data.adRewardRandomConfig.customValues.size() == 0 || data.adRewardRandomConfig.customValues[0] is number)
+        && data.adRewardRandomConfig.dailyVarianceEnabled is bool
+        && data.adRewardRandomConfig.weeklyBoostEnabled is bool
+        && data.adRewardRandomConfig.randomSeed is number
+        && data.adRewardRandomConfig.randomSeed >= 1
+        && data.adRewardRandomConfig.randomSeed <= 999999
+      );
+    }
+
+    function isOptionalVideoDownloaderConfig(data) {
+      return !('videoDownloaderConfig' in data) || (
+        data.videoDownloaderConfig is map
+        && data.videoDownloaderConfig.keys().hasAll([
+          'enabled', 'isHidden', 'title', 'subtitle', 'buttonLabel',
+          'accessMode', 'pinHash', 'hideUrlBar', 'stripAssistantParams',
+          'blockContextMenu', 'blurOnInactive', 'showInHeader', 'showInSidebar',
+          'privacyNotice'
+        ])
+        && data.videoDownloaderConfig.keys().hasOnly([
+          'enabled', 'isHidden', 'title', 'subtitle', 'buttonLabel',
+          'accessMode', 'pinHash', 'hideUrlBar', 'stripAssistantParams',
+          'blockContextMenu', 'blurOnInactive', 'showInHeader', 'showInSidebar',
+          'privacyNotice', 'dailyUserLimitEnabled', 'dailyMaxUsers',
+          'vipBypassDailyLimit'
+        ])
+        && data.videoDownloaderConfig.enabled is bool
+        && data.videoDownloaderConfig.isHidden is bool
+        && isValidString(data.videoDownloaderConfig.title, 1, 80)
+        && isValidString(data.videoDownloaderConfig.subtitle, 0, 160)
+        && isValidString(data.videoDownloaderConfig.buttonLabel, 1, 40)
+        && data.videoDownloaderConfig.accessMode in ['public', 'vip_only', 'pin_lock', 'admin_only']
+        && data.videoDownloaderConfig.pinHash is string
+        && (data.videoDownloaderConfig.pinHash == '' || data.videoDownloaderConfig.pinHash.matches('^[a-f0-9]{64}$'))
+        && data.videoDownloaderConfig.hideUrlBar is bool
+        && data.videoDownloaderConfig.stripAssistantParams is bool
+        && data.videoDownloaderConfig.blockContextMenu is bool
+        && data.videoDownloaderConfig.blurOnInactive is bool
+        && data.videoDownloaderConfig.showInHeader is bool
+        && data.videoDownloaderConfig.showInSidebar is bool
+        && isValidString(data.videoDownloaderConfig.privacyNotice, 0, 300)
+        && isOptionalBool(data.videoDownloaderConfig, 'dailyUserLimitEnabled')
+        && isOptionalNumber(data.videoDownloaderConfig, 'dailyMaxUsers', 1, 100000)
+        && isOptionalBool(data.videoDownloaderConfig, 'vipBypassDailyLimit')
+      );
+    }
+
+    function isValidDateKey(val) {
+      return val is string && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidPrivateToolTarget(data) {
+      return data.keys().hasAll(['targetUrl', 'updatedAt'])
+        && data.keys().hasOnly(['targetUrl', 'backupUrl', 'updatedAt'])
+        && data.targetUrl is string
+        && data.targetUrl.size() >= 8
+        && data.targetUrl.size() <= 1000
+        && data.targetUrl.matches('^https://.+')
+        && (!('backupUrl' in data) || (
+          data.backupUrl is string
+          && data.backupUrl.size() <= 1000
+          && (data.backupUrl == '' || data.backupUrl.matches('^https://.+'))
+        ))
+        && data.updatedAt is timestamp;
+    }
+
+    function isVideoDownloaderPubliclyAccessible() {
+      let sPath = /databases/$(database)/documents/settings/channel;
+      return !exists(sPath)
+        || !('videoDownloaderConfig' in get(sPath).data)
+        || (
+          get(sPath).data.videoDownloaderConfig.enabled == true
+          && get(sPath).data.videoDownloaderConfig.isHidden == false
+          && get(sPath).data.videoDownloaderConfig.accessMode != 'admin_only'
+        );
+    }
+
+    // ==================== VALIDATION BLUEPRINTS ====================
+    function isValidChannelSettings(data) {
+      return data.keys().hasAll([
+          'channelName', 'channelHandle', 'preLinkCountdownSeconds',
+          'dailyVipPrice', 'monthlyVipPrice', 'safeModeEnabled',
+          'safeModeAutoThreshold', 'backupFrequency', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'channelName', 'channelHandle', 'channelDescription', 'channelLogo',
+          'subscriberCountLabel', 'supportLink', 'supportQrUrl',
+          'preLinkCountdownSeconds', 'autoRedirectAfterCountdown',
+          'preLinkStep2Enabled', 'preLinkTimerSplitMode', 'preLinkStep2Seconds',
+          'preLinkRequireScroll', 'preLinkStep2FallbackUrl',
+          'preLinkHumanVerifyMode', 'preLinkHumanVerifyWaitSeconds',
+          'humanVerifyGuide', 'publicChannelUrl',
+          'dailyVipPrice', 'dailyVipCurrency', 'dailyVipDurationHours',
+          'monthlyVipPrice', 'monthlyVipCurrency', 'monthlyVipDurationDays',
+          'paymentQrUrl', 'paymentAccountName', 'paymentInstructions',
+          'safeModeEnabled', 'safeModeAutoThreshold', 'cacheTtlMinutes',
+          'backupFrequency', 'referralEnabled', 'referralRewardCoins',
+          'referralWelcomeCoins', 'coinLabel', 'coinDiscountEvent',
+          'coinTopUpEnabled', 'coinTopUpCurrency', 'coinTopUpPackages',
+          'coinTopUpCustomRatePerUnit', 'coinTopUpMinCustomCoins',
+          'adRewardEnabled', 'adRewardCoinsPerClick', 'adRewardDailyLimit',
+          'adRewardCooldownSeconds', 'adRewardMinViewSeconds', 'adRewardRandomConfig',
+          'antiFraudConfig', 'contentProtection', 'adRotationConfig',
+          'communityEnabled', 'communityDailyLimit', 'communityReviewMinutes',
+          'annualSubscriptionDiscount', 'annualCoinGiveaway',
+          'showDirectWatchButtons', 'videoDownloaderConfig', 'updatedAt'
+        ])
+        && isValidString(data.channelName, 1, 120)
+        && isValidString(data.channelHandle, 1, 80)
+        && isOptionalString(data, 'channelDescription', 500)
+        && isOptionalString(data, 'channelLogo', 450000)
+        && isOptionalString(data, 'subscriberCountLabel', 40)
+        && isOptionalString(data, 'supportLink', 500)
+        && isOptionalString(data, 'supportQrUrl', 450000)
+        && data.preLinkCountdownSeconds is number && data.preLinkCountdownSeconds >= 0 && data.preLinkCountdownSeconds <= 600
+        && isOptionalBool(data, 'autoRedirectAfterCountdown')
+        && isOptionalBool(data, 'preLinkStep2Enabled')
+        && (!('preLinkTimerSplitMode' in data) || data.preLinkTimerSplitMode in ['auto_50_50', 'custom'])
+        && isOptionalNumber(data, 'preLinkStep2Seconds', 0, 600)
+        && isOptionalBool(data, 'preLinkRequireScroll')
+        && isOptionalString(data, 'preLinkStep2FallbackUrl', 1000)
+        && (!('preLinkHumanVerifyMode' in data) || data.preLinkHumanVerifyMode in ['auto_detect', 'always_require', 'off'])
+        && isOptionalNumber(data, 'preLinkHumanVerifyWaitSeconds', 3, 120)
+        && isOptionalHumanVerifyGuide(data)
+        && isOptionalString(data, 'publicChannelUrl', 500)
+        && data.dailyVipPrice is number && data.dailyVipPrice >= 0 && data.dailyVipPrice <= 1000000
+        && isOptionalString(data, 'dailyVipCurrency', 12)
+        && isOptionalNumber(data, 'dailyVipDurationHours', 1, 720)
+        && data.monthlyVipPrice is number && data.monthlyVipPrice >= 0 && data.monthlyVipPrice <= 10000000
+        && isOptionalString(data, 'monthlyVipCurrency', 12)
+        && isOptionalNumber(data, 'monthlyVipDurationDays', 1, 3650)
+        && isOptionalString(data, 'paymentQrUrl', 450000)
+        && isOptionalString(data, 'paymentAccountName', 120)
+        && isOptionalString(data, 'paymentInstructions', 600)
+        && data.safeModeEnabled is bool
+        && data.safeModeAutoThreshold is number && data.safeModeAutoThreshold >= 50 && data.safeModeAutoThreshold <= 99
+        && isOptionalNumber(data, 'cacheTtlMinutes', 1, 1440)
+        && data.backupFrequency in ['daily', 'every_3_days', 'weekly']
+        && isOptionalBool(data, 'referralEnabled')
+        && isOptionalNumber(data, 'referralRewardCoins', 0, 100000)
+        && isOptionalNumber(data, 'referralWelcomeCoins', 0, 100000)
+        && isOptionalString(data, 'coinLabel', 40)
+        && isOptionalCoinDiscountEvent(data)
+        && isOptionalBool(data, 'coinTopUpEnabled')
+        && isOptionalString(data, 'coinTopUpCurrency', 12)
+        && (!('coinTopUpPackages' in data) || (data.coinTopUpPackages is list && data.coinTopUpPackages.size() <= 12 && (data.coinTopUpPackages.size() == 0 || data.coinTopUpPackages[0] is map)))
+        && isOptionalNumber(data, 'coinTopUpCustomRatePerUnit', 0, 100000)
+        && isOptionalNumber(data, 'coinTopUpMinCustomCoins', 1, 100000)
+        && isOptionalBool(data, 'adRewardEnabled')
+        && isOptionalNumber(data, 'adRewardCoinsPerClick', 0.001, 10000)
+        && isOptionalNumber(data, 'adRewardDailyLimit', 1, 500)
+        && isOptionalNumber(data, 'adRewardCooldownSeconds', 0, 3600)
+        && isOptionalNumber(data, 'adRewardMinViewSeconds', 0, 120)
+        && isOptionalAdRewardRandomConfig(data)
+        && isOptionalAntiFraudConfig(data)
+        && isOptionalContentProtection(data)
+        && isOptionalAdRotationConfig(data)
+        && isOptionalBool(data, 'communityEnabled')
+        && isOptionalNumber(data, 'communityDailyLimit', 1, 10)
+        && isOptionalNumber(data, 'communityReviewMinutes', 1, 1440)
+        && isOptionalAnnualSubscriptionDiscount(data)
+        && isOptionalAnnualCoinGiveaway(data)
+        && isOptionalBool(data, 'showDirectWatchButtons')
+        && isOptionalVideoDownloaderConfig(data)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMovie(data) {
+      return data.keys().hasAll([
+          'title', 'type', 'category', 'isVipOnly', 'isPinned', 'views', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'khmerTitle', 'description', 'thumbnail', 'type', 'category',
+          'tags', 'year', 'quality', 'isVipOnly', 'coinPrice', 'isPinned',
+          'primaryUrl', 'backupUrl', 'provider', 'episodes', 'views',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidString(data.title, 1, 200)
+        && isOptionalString(data, 'khmerTitle', 200)
+        && isOptionalString(data, 'description', 2000)
+        && isOptionalString(data, 'thumbnail', 450000)
+        && data.type in ['movie', 'series']
+        && isValidString(data.category, 1, 60)
+        && (!('tags' in data) || (data.tags is list && data.tags.size() <= 15 && (data.tags.size() == 0 || data.tags[0] is string)))
+        && isOptionalNumber(data, 'year', 1900, 2100)
+        && isOptionalString(data, 'quality', 30)
+        && data.isVipOnly is bool
+        && isOptionalNumber(data, 'coinPrice', 0, 1000000)
+        && data.isPinned is bool
+        && isOptionalString(data, 'primaryUrl', 1000)
+        && isOptionalString(data, 'backupUrl', 1000)
+        && (!('provider' in data) || data.provider in ['google_drive', 'terabox', 'external'])
+        && (!('episodes' in data) || (data.episodes is list && data.episodes.size() <= 500 && (data.episodes.size() == 0 || data.episodes[0] is map)))
+        && data.views is number && data.views >= 0 && data.views <= 1000000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAd(data) {
+      return data.keys().hasAll([
+          'title', 'targetUrl', 'sizePreset', 'placement', 'isActive', 'clicks', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'imageUrl', 'imagePool', 'targetUrl', 'linkPool', 'ctaText', 'sizePreset',
+          'customWidth', 'customHeight', 'placement', 'inFeedInterval',
+          'cssAnimation', 'isActive', 'startDate', 'endDate',
+          'requiresHumanVerify', 'clicks', 'createdAt', 'updatedAt'
+        ])
+        && isValidString(data.title, 1, 160)
+        && isOptionalString(data, 'imageUrl', 450000)
+        && (!('imagePool' in data) || (data.imagePool is list && data.imagePool.size() <= 200 && (data.imagePool.size() == 0 || data.imagePool[0] is string)))
+        && isValidString(data.targetUrl, 1, 1000)
+        && (!('linkPool' in data) || (data.linkPool is list && data.linkPool.size() <= 500 && (data.linkPool.size() == 0 || data.linkPool[0] is string)))
+        && isOptionalString(data, 'ctaText', 60)
+        && isValidSizePreset(data.sizePreset)
+        && isOptionalNumber(data, 'customWidth', 0, 3000)
+        && isOptionalNumber(data, 'customHeight', 0, 3000)
+        && isValidPlacement(data.placement)
+        && isOptionalNumber(data, 'inFeedInterval', 1, 50)
+        && (!('cssAnimation' in data) || data.cssAnimation in ['none', 'subtle_pulse', 'float', 'shimmer'])
+        && data.isActive is bool
+        && isOptionalString(data, 'startDate', 40)
+        && isOptionalString(data, 'endDate', 40)
+        && isOptionalBool(data, 'requiresHumanVerify')
+        && data.clicks is number && data.clicks >= 0 && data.clicks <= 1000000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSponsor(data) {
+      return data.keys().hasAll([
+          'name', 'tier', 'targetUrl', 'sizePreset', 'placement', 'isActive', 'clicks', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'tagline', 'tier', 'imageUrl', 'imagePool', 'targetUrl', 'linkPool', 'sizePreset',
+          'customWidth', 'customHeight', 'placement', 'inFeedInterval',
+          'isActive', 'clicks', 'createdAt', 'updatedAt'
+        ])
+        && isValidString(data.name, 1, 160)
+        && isOptionalString(data, 'tagline', 240)
+        && data.tier in ['platinum', 'gold', 'silver', 'partner']
+        && isOptionalString(data, 'imageUrl', 450000)
+        && (!('imagePool' in data) || (data.imagePool is list && data.imagePool.size() <= 200 && (data.imagePool.size() == 0 || data.imagePool[0] is string)))
+        && isValidString(data.targetUrl, 1, 1000)
+        && (!('linkPool' in data) || (data.linkPool is list && data.linkPool.size() <= 500 && (data.linkPool.size() == 0 || data.linkPool[0] is string)))
+        && isValidSizePreset(data.sizePreset)
+        && isOptionalNumber(data, 'customWidth', 0, 3000)
+        && isOptionalNumber(data, 'customHeight', 0, 3000)
+        && isValidPlacement(data.placement)
+        && isOptionalNumber(data, 'inFeedInterval', 1, 50)
+        && data.isActive is bool
+        && data.clicks is number && data.clicks >= 0 && data.clicks <= 1000000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPromoVideo(data) {
+      return data.keys().hasAll([
+          'title', 'videoUrl', 'placement', 'isActive', 'clicks', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'description', 'videoUrl', 'embedUrl', 'thumbnailUrl',
+          'placement', 'isActive', 'clicks', 'createdAt', 'updatedAt'
+        ])
+        && isValidString(data.title, 1, 160)
+        && isOptionalString(data, 'description', 400)
+        && isValidString(data.videoUrl, 1, 1000)
+        && isOptionalString(data, 'embedUrl', 1000)
+        && isOptionalString(data, 'thumbnailUrl', 450000)
+        && data.placement in ['pre_link', 'in_feed', 'both']
+        && data.isActive is bool
+        && data.clicks is number && data.clicks >= 0 && data.clicks <= 1000000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDistroKidCard(data) {
+      return data.keys().hasAll([
+          'title', 'imageUrl', 'aspectRatio', 'primaryUrl', 'placement', 'isActive', 'clicks', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'artistName', 'badgeText', 'ctaText', 'imageUrl', 'aspectRatio',
+          'customWidth', 'customHeight', 'primaryUrl', 'spotifyUrl', 'appleMusicUrl', 'youtubeUrl',
+          'placement', 'inFeedInterval', 'cssAnimation', 'startDate', 'endDate',
+          'isActive', 'clicks', 'createdAt', 'updatedAt'
+        ])
+        && isValidString(data.title, 1, 160)
+        && isOptionalString(data, 'artistName', 120)
+        && isOptionalString(data, 'badgeText', 40)
+        && isOptionalString(data, 'ctaText', 60)
+        && isValidString(data.imageUrl, 1, 450000)
+        && data.aspectRatio in ['9:16', '1:1', '4:5', 'full_width', 'custom']
+        && isOptionalNumber(data, 'customWidth', 0, 3000)
+        && isOptionalNumber(data, 'customHeight', 0, 3000)
+        && isValidString(data.primaryUrl, 1, 1000)
+        && isOptionalString(data, 'spotifyUrl', 1000)
+        && isOptionalString(data, 'appleMusicUrl', 1000)
+        && isOptionalString(data, 'youtubeUrl', 1000)
+        && data.placement in ['feed_showcase', 'top_banner', 'in_feed', 'sticky_bottom', 'popup', 'pre_link', 'all']
+        && isOptionalNumber(data, 'inFeedInterval', 1, 50)
+        && (!('cssAnimation' in data) || data.cssAnimation in ['none', 'subtle_pulse', 'float', 'shimmer'])
+        && isOptionalString(data, 'startDate', 40)
+        && isOptionalString(data, 'endDate', 40)
+        && data.isActive is bool
+        && data.clicks is number && data.clicks >= 0 && data.clicks <= 1000000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll(['title', 'message', 'kind', 'createdAt'])
+        && data.keys().hasOnly(['title', 'message', 'kind', 'movieId', 'createdAt'])
+        && isValidString(data.title, 1, 160)
+        && isValidString(data.message, 1, 600)
+        && data.kind in ['new_movie', 'new_episode', 'movie_update', 'announcement', 'vip_promo']
+        && isOptionalString(data, 'movieId', 128)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidVipRequest(data) {
+      return data.keys().hasAll([
+          'deviceId', 'planType', 'amount', 'currency', 'receiptImage',
+          'status', 'vipCode', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'deviceId', 'planType', 'amount', 'currency', 'receiptImage',
+          'note', 'status', 'vipCode', 'expiresAtMs', 'adminNote',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.deviceId)
+        && data.planType in ['daily', 'monthly']
+        && data.amount is number && data.amount >= 0 && data.amount <= 10000000
+        && isValidString(data.currency, 1, 12)
+        && isValidString(data.receiptImage, 1, 450000)
+        && isOptionalString(data, 'note', 300)
+        && data.status in ['pending', 'approved', 'rejected']
+        && isValidString(data.vipCode, 0, 40)
+        && isOptionalNumber(data, 'expiresAtMs', 0, 9999999999999)
+        && isOptionalString(data, 'adminNote', 300)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVipPass(data) {
+      return data.keys().hasAll([
+          'vipCode', 'deviceId', 'planType', 'status', 'expiresAtMs', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'vipCode', 'deviceId', 'planType', 'status', 'requestId',
+          'expiresAtMs', 'note', 'createdAt', 'updatedAt'
+        ])
+        && data.vipCode is string && data.vipCode.size() >= 4 && data.vipCode.size() <= 40 && data.vipCode.matches('^[A-Z0-9\\-]+$')
+        && isValidId(data.deviceId)
+        && data.planType in ['daily', 'monthly']
+        && data.status in ['active', 'revoked']
+        && isOptionalString(data, 'requestId', 128)
+        && data.expiresAtMs is number && data.expiresAtMs > 0 && data.expiresAtMs <= 9999999999999
+        && isOptionalString(data, 'note', 300)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuotaMetric(data) {
+      return data.keys().hasAll([
+          'dateKey', 'reads', 'writes', 'deletes', 'estimatedStorageBytes', 'alertLevel', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'dateKey', 'reads', 'writes', 'deletes', 'estimatedStorageBytes', 'alertLevel', 'updatedAt'
+        ])
+        && data.dateKey is string && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.reads is number && data.reads >= 0 && data.reads <= 100000000
+        && data.writes is number && data.writes >= 0 && data.writes <= 100000000
+        && data.deletes is number && data.deletes >= 0 && data.deletes <= 100000000
+        && data.estimatedStorageBytes is number && data.estimatedStorageBytes >= 0 && data.estimatedStorageBytes <= 5000000000
+        && data.alertLevel in ['normal', 'warn_70', 'urgent_85', 'critical_95']
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'role', 'createdAt'])
+        && isValidId(data.uid)
+        && data.role == 'admin'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWalletCode(code) {
+      return code is string && code.size() >= 4 && code.size() <= 40 && code.matches('^[A-Z0-9\\-]+$');
+    }
+
+    function configuredReferralReward() {
+      return exists(/databases/$(database)/documents/settings/channel)
+        && ('referralRewardCoins' in get(/databases/$(database)/documents/settings/channel).data)
+        ? get(/databases/$(database)/documents/settings/channel).data.referralRewardCoins
+        : 10;
+    }
+
+    function configuredWelcomeCoins() {
+      return exists(/databases/$(database)/documents/settings/channel)
+        && ('referralWelcomeCoins' in get(/databases/$(database)/documents/settings/channel).data)
+        ? get(/databases/$(database)/documents/settings/channel).data.referralWelcomeCoins
+        : 0;
+    }
+
+    function isReferralSystemEnabled() {
+      return !exists(/databases/$(database)/documents/settings/channel)
+        || !('referralEnabled' in get(/databases/$(database)/documents/settings/channel).data)
+        || get(/databases/$(database)/documents/settings/channel).data.referralEnabled == true;
+    }
+
+    function isAdRewardSystemEnabled() {
+      return !exists(/databases/$(database)/documents/settings/channel)
+        || !('adRewardEnabled' in get(/databases/$(database)/documents/settings/channel).data)
+        || get(/databases/$(database)/documents/settings/channel).data.adRewardEnabled == true;
+    }
+
+    function configuredAdRewardCoins() {
+      return exists(/databases/$(database)/documents/settings/channel)
+        && ('adRewardCoinsPerClick' in get(/databases/$(database)/documents/settings/channel).data)
+        ? get(/databases/$(database)/documents/settings/channel).data.adRewardCoinsPerClick
+        : 2;
+    }
+
+    function configuredAdRewardMinCoins() {
+      return exists(/databases/$(database)/documents/settings/channel)
+        && ('adRewardRandomConfig' in get(/databases/$(database)/documents/settings/channel).data)
+        && get(/databases/$(database)/documents/settings/channel).data.adRewardRandomConfig.enabled == true
+        && get(/databases/$(database)/documents/settings/channel).data.adRewardRandomConfig.scheduleMode != 'fixed'
+        ? get(/databases/$(database)/documents/settings/channel).data.adRewardRandomConfig.minCoins
+        : configuredAdRewardCoins();
+    }
+
+    function configuredAdRewardMaxCoins() {
+      return exists(/databases/$(database)/documents/settings/channel)
+        && ('adRewardRandomConfig' in get(/databases/$(database)/documents/settings/channel).data)
+        && get(/databases/$(database)/documents/settings/channel).data.adRewardRandomConfig.enabled == true
+        && get(/databases/$(database)/documents/settings/channel).data.adRewardRandomConfig.scheduleMode != 'fixed'
+        ? get(/databases/$(database)/documents/settings/channel).data.adRewardRandomConfig.maxCoins
+        : configuredAdRewardCoins();
+    }
+
+    function configuredAdRewardDailyLimit() {
+      return exists(/databases/$(database)/documents/settings/channel)
+        && ('adRewardDailyLimit' in get(/databases/$(database)/documents/settings/channel).data)
+        ? get(/databases/$(database)/documents/settings/channel).data.adRewardDailyLimit
+        : 10;
+    }
+
+    function isValidShortCode(code) {
+      return code is string && code.size() == 4 && code.matches('^[0-9]{4}$');
+    }
+
+    function isValidWallet(data) {
+      return data.keys().hasAll([
+          'walletCode', 'deviceId', 'balance', 'totalEarned', 'totalSpent',
+          'referralCount', 'unlockedItems', 'recentTransactions', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'walletCode', 'shortCode', 'deviceId', 'balance', 'totalEarned', 'totalSpent',
+          'referralCount', 'referredByCode', 'adRewardDateKey', 'adRewardDailyCount',
+          'communityPostDateKey', 'communityPostDailyCount',
+          'pendingGiftIds', 'lastClaimedTransferId',
+          'unlockedItems', 'recentTransactions',
+          'lastDeviceType', 'lastOs', 'lastBrowser', 'lastIpAddress', 'lastFingerprintHash',
+          'warningCount', 'warningMessage', 'isReferralBlocked', 'isWalletFrozen',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidWalletCode(data.walletCode)
+        && (!('shortCode' in data) || data.shortCode == '' || isValidShortCode(data.shortCode))
+        && isValidId(data.deviceId)
+        && data.balance is number && data.balance >= 0 && data.balance <= 100000000
+        && data.totalEarned is number && data.totalEarned >= 0 && data.totalEarned <= 100000000
+        && data.totalSpent is number && data.totalSpent >= 0 && data.totalSpent <= 100000000
+        && data.referralCount is number && data.referralCount >= 0 && data.referralCount <= 10000000
+        && isOptionalString(data, 'referredByCode', 40)
+        && isOptionalString(data, 'adRewardDateKey', 20)
+        && isOptionalNumber(data, 'adRewardDailyCount', 0, 500)
+        && isOptionalString(data, 'communityPostDateKey', 20)
+        && isOptionalNumber(data, 'communityPostDailyCount', 0, 10)
+        && (!('pendingGiftIds' in data) || (data.pendingGiftIds is list && data.pendingGiftIds.size() <= 50 && (data.pendingGiftIds.size() == 0 || data.pendingGiftIds[0] is string)))
+        && isOptionalString(data, 'lastClaimedTransferId', 128)
+        && data.unlockedItems is list && data.unlockedItems.size() <= 500
+        && (data.unlockedItems.size() == 0 || data.unlockedItems[0] is string)
+        && data.recentTransactions is list && data.recentTransactions.size() <= 50
+        && (data.recentTransactions.size() == 0 || data.recentTransactions[0] is map)
+        && isOptionalString(data, 'lastDeviceType', 60)
+        && isOptionalString(data, 'lastOs', 80)
+        && isOptionalString(data, 'lastBrowser', 80)
+        && isOptionalString(data, 'lastIpAddress', 64)
+        && isOptionalString(data, 'lastFingerprintHash', 128)
+        && isOptionalNumber(data, 'warningCount', 0, 1000)
+        && isOptionalString(data, 'warningMessage', 500)
+        && isOptionalBool(data, 'isReferralBlocked')
+        && isOptionalBool(data, 'isWalletFrozen')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWalletShortCode(data) {
+      return data.keys().hasAll(['shortCode', 'walletCode', 'deviceId', 'createdAt'])
+        && data.keys().hasOnly(['shortCode', 'walletCode', 'deviceId', 'createdAt'])
+        && isValidShortCode(data.shortCode)
+        && isValidWalletCode(data.walletCode)
+        && isValidId(data.deviceId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCommunityPost(data) {
+      return data.keys().hasAll([
+          'title', 'category', 'videoUrl', 'provider', 'userAdClicks',
+          'authorWalletCode', 'authorShortCode', 'authorDeviceId', 'postDateKey',
+          'status', 'reviewEligibleAtMs', 'isAdultBlocked', 'views', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'khmerTitle', 'description', 'thumbnail', 'category',
+          'videoUrl', 'provider', 'userAdUrl', 'userAdTitle', 'userAdClicks',
+          'authorWalletCode', 'authorShortCode', 'authorDeviceId', 'postDateKey',
+          'status', 'reviewEligibleAtMs', 'isAdultBlocked', 'adultBlockReason',
+          'adminNote', 'views', 'createdAt', 'updatedAt'
+        ])
+        && isValidString(data.title, 1, 200)
+        && isOptionalString(data, 'khmerTitle', 200)
+        && isOptionalString(data, 'description', 1200)
+        && isOptionalString(data, 'thumbnail', 450000)
+        && isValidString(data.category, 1, 60)
+        && isValidString(data.videoUrl, 8, 1000)
+        && data.provider in ['google_drive', 'terabox', 'external']
+        && isOptionalString(data, 'userAdUrl', 1000)
+        && isOptionalString(data, 'userAdTitle', 140)
+        && data.userAdClicks is number && data.userAdClicks >= 0 && data.userAdClicks <= 1000000000
+        && isValidWalletCode(data.authorWalletCode)
+        && isValidShortCode(data.authorShortCode)
+        && isValidId(data.authorDeviceId)
+        && data.postDateKey is string && data.postDateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.status in ['pending_review', 'approved', 'rejected', 'blocked_18plus']
+        && data.reviewEligibleAtMs is number && data.reviewEligibleAtMs > 0 && data.reviewEligibleAtMs <= 9999999999999
+        && data.isAdultBlocked is bool
+        && isOptionalString(data, 'adultBlockReason', 300)
+        && isOptionalString(data, 'adminNote', 300)
+        && data.views is number && data.views >= 0 && data.views <= 1000000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCoinTransfer(data) {
+      return data.keys().hasAll([
+          'recipientShortCode', 'recipientWalletCode', 'amount', 'source',
+          'title', 'message', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'recipientShortCode', 'recipientWalletCode', 'amount', 'source',
+          'title', 'message', 'roundYear', 'status', 'claimedAtMs',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidShortCode(data.recipientShortCode)
+        && isValidWalletCode(data.recipientWalletCode)
+        && data.amount is number && data.amount >= 1 && data.amount <= 100000000
+        && data.source in ['admin_direct', 'annual_giveaway']
+        && isValidString(data.title, 1, 160)
+        && isValidString(data.message, 1, 500)
+        && isOptionalNumber(data, 'roundYear', 2020, 2200)
+        && data.status in ['pending_claim', 'claimed', 'cancelled']
+        && isOptionalNumber(data, 'claimedAtMs', 0, 9999999999999)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnnualGiveawayRound(data) {
+      return data.keys().hasAll([
+          'year', 'title', 'totalPoolCoins', 'totalDistributedCoins',
+          'requestedWinnerCount', 'actualWinnerCount', 'winners', 'executedAtMs', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'year', 'title', 'totalPoolCoins', 'totalDistributedCoins',
+          'requestedWinnerCount', 'actualWinnerCount', 'winners', 'executedAtMs', 'createdAt'
+        ])
+        && data.year is number && data.year >= 2020 && data.year <= 2200
+        && isValidString(data.title, 1, 160)
+        && data.totalPoolCoins is number && data.totalPoolCoins >= 1 && data.totalPoolCoins <= 100000000
+        && data.totalDistributedCoins is number && data.totalDistributedCoins >= 0 && data.totalDistributedCoins <= 100000000
+        && data.requestedWinnerCount is number && data.requestedWinnerCount >= 1 && data.requestedWinnerCount <= 500
+        && data.actualWinnerCount is number && data.actualWinnerCount >= 0 && data.actualWinnerCount <= 500
+        && data.winners is list && data.winners.size() <= 500
+        && (data.winners.size() == 0 || data.winners[0] is map)
+        && data.executedAtMs is number && data.executedAtMs > 0 && data.executedAtMs <= 9999999999999
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFraudAlert(data) {
+      return data.keys().hasAll([
+          'eventType', 'suspectWalletCode', 'suspectDeviceId', 'deviceType',
+          'osName', 'browserName', 'ipAddress', 'fingerprintHash',
+          'isVpn', 'isVps', 'isHeadless', 'isSameDeviceOrFp', 'isSameIp',
+          'riskScore', 'reasons', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'eventType', 'suspectWalletCode', 'suspectDeviceId', 'referrerWalletCode',
+          'deviceType', 'osName', 'browserName', 'userAgent',
+          'ipAddress', 'country', 'isp', 'fingerprintHash',
+          'isVpn', 'isVps', 'isHeadless', 'isSameDeviceOrFp', 'isSameIp',
+          'riskScore', 'reasons', 'status', 'warningMessage',
+          'adminAction', 'adminNote', 'createdAt', 'updatedAt'
+        ])
+        && data.eventType in [
+          'referral_fraud', 'suspicious_device',
+          'piracy_download_tool', 'screen_capture', 'ad_bypass',
+          'community_18plus_blocked'
+        ]
+        && isValidString(data.suspectWalletCode, 0, 40)
+        && isValidId(data.suspectDeviceId)
+        && isOptionalString(data, 'referrerWalletCode', 40)
+        && isValidString(data.deviceType, 1, 60)
+        && isValidString(data.osName, 1, 80)
+        && isValidString(data.browserName, 1, 80)
+        && isOptionalString(data, 'userAgent', 400)
+        && isValidString(data.ipAddress, 1, 64)
+        && isOptionalString(data, 'country', 80)
+        && isOptionalString(data, 'isp', 160)
+        && isValidString(data.fingerprintHash, 4, 128)
+        && data.isVpn is bool
+        && data.isVps is bool
+        && data.isHeadless is bool
+        && data.isSameDeviceOrFp is bool
+        && data.isSameIp is bool
+        && data.riskScore is number && data.riskScore >= 0 && data.riskScore <= 100
+        && data.reasons is list && data.reasons.size() >= 1 && data.reasons.size() <= 20
+        && data.reasons[0] is string
+        && data.status in ['open', 'warned', 'restricted', 'dismissed']
+        && isOptionalString(data, 'warningMessage', 500)
+        && isOptionalString(data, 'adminAction', 80)
+        && isOptionalString(data, 'adminNote', 400)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFraudGuard(data) {
+      return data.keys().hasAll([
+          'guardType', 'firstWalletCode', 'firstDeviceId',
+          'deviceType', 'osName', 'browserName', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'guardType', 'firstWalletCode', 'firstDeviceId',
+          'deviceType', 'osName', 'browserName', 'ipAddress', 'createdAt'
+        ])
+        && data.guardType in ['fingerprint', 'ip']
+        && isValidWalletCode(data.firstWalletCode)
+        && isValidId(data.firstDeviceId)
+        && isValidString(data.deviceType, 1, 60)
+        && isValidString(data.osName, 1, 80)
+        && isValidString(data.browserName, 1, 80)
+        && isOptionalString(data, 'ipAddress', 64)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCoinTopUpRequest(data) {
+      return data.keys().hasAll([
+          'walletCode', 'deviceId', 'packageLabel', 'coins', 'bonusCoins',
+          'amount', 'currency', 'receiptImage', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'walletCode', 'deviceId', 'packageId', 'packageLabel', 'coins', 'bonusCoins',
+          'amount', 'currency', 'receiptImage', 'note', 'status', 'adminNote',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidWalletCode(data.walletCode)
+        && isValidId(data.deviceId)
+        && isOptionalString(data, 'packageId', 64)
+        && isValidString(data.packageLabel, 1, 120)
+        && data.coins is number && data.coins >= 1 && data.coins <= 10000000
+        && data.bonusCoins is number && data.bonusCoins >= 0 && data.bonusCoins <= 10000000
+        && data.amount is number && data.amount >= 0 && data.amount <= 10000000
+        && isValidString(data.currency, 1, 12)
+        && isValidString(data.receiptImage, 1, 450000)
+        && isOptionalString(data, 'note', 300)
+        && data.status in ['pending', 'approved', 'rejected']
+        && isOptionalString(data, 'adminNote', 300)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReferralRecord(data) {
+      return data.keys().hasAll([
+          'referredDeviceId', 'referredWalletCode', 'referrerWalletCode',
+          'rewardCoins', 'welcomeCoins', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'referredDeviceId', 'referredWalletCode', 'referrerWalletCode',
+          'rewardCoins', 'welcomeCoins', 'createdAt'
+        ])
+        && isValidId(data.referredDeviceId)
+        && isValidWalletCode(data.referredWalletCode)
+        && isValidWalletCode(data.referrerWalletCode)
+        && data.referredWalletCode != data.referrerWalletCode
+        && data.rewardCoins is number && data.rewardCoins >= 0 && data.rewardCoins <= 100000
+        && data.welcomeCoins is number && data.welcomeCoins >= 0 && data.welcomeCoins <= 100000
+        && data.createdAt is timestamp;
+    }
+
+    // ==================== COLLECTIONS ====================
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if isAdmin();
+      allow create: if isValidId(settingId)
+        && isAdmin()
+        && isValidChannelSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId)
+        && isValidChannelSettings(incoming())
+        && isAdmin()
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+
+    match /private_tools/{toolId} {
+      allow list: if isAdmin();
+      allow get: if isValidId(toolId)
+        && (
+          isAdmin()
+          || (toolId == 'video_downloader' && isVideoDownloaderPubliclyAccessible())
+        );
+      allow create: if isValidId(toolId)
+        && isAdmin()
+        && isValidPrivateToolTarget(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(toolId)
+        && isAdmin()
+        && isValidPrivateToolTarget(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(toolId) && isAdmin();
+    }
+
+    match /downloader_daily_usage/{dateKey} {
+      allow get: if isValidDateKey(dateKey);
+      allow list: if isAdmin();
+      allow create: if isValidDateKey(dateKey)
+        && incoming().keys().hasAll(['dateKey', 'usedCount', 'updatedAt'])
+        && incoming().keys().hasOnly(['dateKey', 'usedCount', 'updatedAt'])
+        && incoming().dateKey == dateKey
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().usedCount is int && incoming().usedCount >= 0 && incoming().usedCount <= 100000)
+          || incoming().usedCount == 1
+        );
+      allow update: if isValidDateKey(dateKey)
+        && incoming().keys().hasAll(['dateKey', 'usedCount', 'updatedAt'])
+        && incoming().keys().hasOnly(['dateKey', 'usedCount', 'updatedAt'])
+        && incoming().dateKey == dateKey
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().usedCount is int && incoming().usedCount >= 0 && incoming().usedCount <= 100000)
+          || (incoming().usedCount == existing().usedCount + 1 && incoming().usedCount <= 100000)
+        );
+      allow delete: if isValidDateKey(dateKey) && isAdmin();
+    }
+
+    match /downloader_daily_visitors/{visitId} {
+      allow get: if isValidId(visitId);
+      allow list: if isAdmin();
+      allow create: if isValidId(visitId)
+        && incoming().keys().hasAll(['dateKey', 'deviceId', 'createdAt'])
+        && incoming().keys().hasOnly(['dateKey', 'deviceId', 'createdAt'])
+        && isValidDateKey(incoming().dateKey)
+        && isValidId(incoming().deviceId)
+        && visitId == incoming().dateKey + '_' + incoming().deviceId
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(visitId) && isAdmin();
+    }
+
+    match /movies/{movieId} {
+      allow get: if isValidId(movieId);
+      allow list: if true;
+      allow create: if isValidId(movieId)
+        && isAdmin()
+        && isValidMovie(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(movieId)
+        && isValidMovie(incoming())
+        && incoming().createdAt == existing().createdAt
+        && (
+          (isAdmin() && incoming().updatedAt == request.time) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['views'])
+            && incoming().views == existing().views + 1)
+        );
+      allow delete: if isValidId(movieId) && isAdmin();
+    }
+
+    match /ads/{adId} {
+      allow get: if isValidId(adId);
+      allow list: if true;
+      allow create: if isValidId(adId)
+        && isAdmin()
+        && isValidAd(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(adId)
+        && isValidAd(incoming())
+        && incoming().createdAt == existing().createdAt
+        && (
+          (isAdmin() && incoming().updatedAt == request.time) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['clicks'])
+            && incoming().clicks == existing().clicks + 1)
+        );
+      allow delete: if isValidId(adId) && isAdmin();
+    }
+
+    match /sponsors/{sponsorId} {
+      allow get: if isValidId(sponsorId);
+      allow list: if true;
+      allow create: if isValidId(sponsorId)
+        && isAdmin()
+        && isValidSponsor(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(sponsorId)
+        && isValidSponsor(incoming())
+        && incoming().createdAt == existing().createdAt
+        && (
+          (isAdmin() && incoming().updatedAt == request.time) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['clicks'])
+            && incoming().clicks == existing().clicks + 1)
+        );
+      allow delete: if isValidId(sponsorId) && isAdmin();
+    }
+
+    match /promo_videos/{promoId} {
+      allow get: if isValidId(promoId);
+      allow list: if true;
+      allow create: if isValidId(promoId)
+        && isAdmin()
+        && isValidPromoVideo(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(promoId)
+        && isValidPromoVideo(incoming())
+        && incoming().createdAt == existing().createdAt
+        && (
+          (isAdmin() && incoming().updatedAt == request.time) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['clicks'])
+            && incoming().clicks == existing().clicks + 1)
+        );
+      allow delete: if isValidId(promoId) && isAdmin();
+    }
+
+    match /distrokid_cards/{cardId} {
+      allow get: if isValidId(cardId);
+      allow list: if true;
+      allow create: if isValidId(cardId)
+        && isAdmin()
+        && isValidDistroKidCard(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(cardId)
+        && isValidDistroKidCard(incoming())
+        && incoming().createdAt == existing().createdAt
+        && (
+          (isAdmin() && incoming().updatedAt == request.time) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['clicks'])
+            && incoming().clicks == existing().clicks + 1)
+        );
+      allow delete: if isValidId(cardId) && isAdmin();
+    }
+
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId);
+      allow list: if true;
+      allow create: if isValidId(announcementId)
+        && isAdmin()
+        && isValidAnnouncement(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(announcementId)
+        && isValidAnnouncement(incoming())
+        && isAdmin()
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(announcementId) && isAdmin();
+    }
+
+    match /vip_requests/{requestId} {
+      allow get: if isValidId(requestId);
+      allow list: if isAdmin();
+      allow create: if isValidId(requestId)
+        && isValidVipRequest(incoming())
+        && incoming().status == 'pending'
+        && incoming().vipCode == ''
+        && (!('expiresAtMs' in incoming()) || incoming().expiresAtMs == 0)
+        && (!('adminNote' in incoming()) || incoming().adminNote == '')
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(requestId)
+        && isValidVipRequest(incoming())
+        && isAdmin()
+        && incoming().deviceId == existing().deviceId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    match /vip_passes/{vipCode} {
+      allow get: if isValidId(vipCode);
+      allow list: if isAdmin();
+      allow create: if isValidId(vipCode)
+        && isAdmin()
+        && isValidVipPass(incoming())
+        && incoming().vipCode == vipCode
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(vipCode)
+        && isValidVipPass(incoming())
+        && isAdmin()
+        && incoming().vipCode == existing().vipCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(vipCode) && isAdmin();
+    }
+
+    match /quota_metrics/{dateKey} {
+      allow get: if isValidId(dateKey) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(dateKey)
+        && isAdmin()
+        && isValidQuotaMetric(incoming())
+        && incoming().dateKey == dateKey
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(dateKey)
+        && isValidQuotaMetric(incoming())
+        && isAdmin()
+        && incoming().dateKey == existing().dateKey
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(dateKey) && isAdmin();
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid)
+        && isAdmin()
+        && isValidAdminUser(incoming())
+        && incoming().uid == uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(uid)
+        && isValidAdminUser(incoming())
+        && isAdmin()
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    match /wallets/{walletCode} {
+      allow get: if isValidWalletCode(walletCode);
+      allow list: if isAdmin();
+      allow create: if isValidWalletCode(walletCode)
+        && isValidWallet(incoming())
+        && incoming().walletCode == walletCode
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            incoming().totalSpent == 0
+            && incoming().referralCount == 0
+            && incoming().unlockedItems.size() == 0
+            && incoming().balance == incoming().totalEarned
+            && (!('warningCount' in incoming()) || incoming().warningCount == 0)
+            && (!('warningMessage' in incoming()) || incoming().warningMessage == '')
+            && (!('isReferralBlocked' in incoming()) || incoming().isReferralBlocked == false)
+            && (!('isWalletFrozen' in incoming()) || incoming().isWalletFrozen == false)
+            && (
+              incoming().balance == 0 || (
+                isReferralSystemEnabled()
+                && ('referredByCode' in incoming())
+                && isValidWalletCode(incoming().referredByCode)
+                && incoming().referredByCode != walletCode
+                && incoming().balance == configuredWelcomeCoins()
+              )
+            )
+          )
+        );
+      allow update: if isValidWalletCode(walletCode)
+        && isValidWallet(incoming())
+        && incoming().walletCode == existing().walletCode
+        && incoming().deviceId == existing().deviceId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            // Visitor unlocking a coin-locked movie or episode (blocked if wallet frozen)
+            (!('isWalletFrozen' in existing()) || existing().isWalletFrozen == false)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'totalSpent', 'unlockedItems', 'recentTransactions', 'updatedAt'])
+            && incoming().balance < existing().balance
+            && incoming().balance >= 0
+            && math.abs((incoming().totalSpent - existing().totalSpent) - (existing().balance - incoming().balance)) <= 0.001
+            && incoming().unlockedItems.size() == existing().unlockedItems.size() + 1
+          ) || (
+            // One-time friend referral reward credited to inviter's wallet (blocked if restricted/frozen)
+            isReferralSystemEnabled()
+            && (!('isReferralBlocked' in existing()) || existing().isReferralBlocked == false)
+            && (!('isWalletFrozen' in existing()) || existing().isWalletFrozen == false)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'totalEarned', 'referralCount', 'recentTransactions', 'updatedAt'])
+            && incoming().referralCount == existing().referralCount + 1
+            && math.abs((incoming().balance - existing().balance) - configuredReferralReward()) <= 0.001
+            && math.abs((incoming().totalEarned - existing().totalEarned) - configuredReferralReward()) <= 0.001
+          ) || (
+            // Verified ad-view/click Gold Coin reward (fixed or daily/weekly random) capped by Admin settings & daily limit
+            isAdRewardSystemEnabled()
+            && (!('isWalletFrozen' in existing()) || existing().isWalletFrozen == false)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'totalEarned', 'adRewardDateKey', 'adRewardDailyCount', 'recentTransactions', 'updatedAt'])
+            && (incoming().balance - existing().balance) >= configuredAdRewardMinCoins() - 0.0005
+            && (incoming().balance - existing().balance) <= configuredAdRewardMaxCoins() + 0.0005
+            && (incoming().totalEarned - existing().totalEarned) >= configuredAdRewardMinCoins() - 0.0005
+            && (incoming().totalEarned - existing().totalEarned) <= configuredAdRewardMaxCoins() + 0.0005
+            && math.abs((incoming().balance - existing().balance) - (incoming().totalEarned - existing().totalEarned)) <= 0.001
+            && incoming().adRewardDateKey is string
+            && incoming().adRewardDateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && incoming().adRewardDailyCount is number
+            && incoming().adRewardDailyCount >= 1
+            && incoming().adRewardDailyCount <= configuredAdRewardDailyLimit()
+            && (
+              !('adRewardDateKey' in existing())
+              || existing().adRewardDateKey != incoming().adRewardDateKey
+              || incoming().adRewardDailyCount == existing().adRewardDailyCount + 1
+            )
+          ) || (
+            // Read-only device/IP/fingerprint telemetry refresh (cannot alter balance or Admin flags)
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'lastDeviceType', 'lastOs', 'lastBrowser', 'lastIpAddress', 'lastFingerprintHash', 'updatedAt'
+            ])
+          ) || (
+            // One-time assignment of unique 4-digit random shortCode backed by /wallet_short_codes registry
+            (!('shortCode' in existing()) || existing().shortCode == '')
+            && incoming().diff(existing()).affectedKeys().hasOnly(['shortCode', 'updatedAt'])
+            && isValidShortCode(incoming().shortCode)
+            && existsAfter(/databases/$(database)/documents/wallet_short_codes/$(incoming().shortCode))
+            && getAfter(/databases/$(database)/documents/wallet_short_codes/$(incoming().shortCode)).data.walletCode == walletCode
+          ) || (
+            // Daily Community Post quota tracking (max 2 posts/day)
+            (!('isWalletFrozen' in existing()) || existing().isWalletFrozen == false)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['communityPostDateKey', 'communityPostDailyCount', 'updatedAt'])
+            && incoming().communityPostDateKey is string
+            && incoming().communityPostDateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && incoming().communityPostDailyCount is number
+            && incoming().communityPostDailyCount >= 1
+            && incoming().communityPostDailyCount <= 2
+            && (
+              !('communityPostDateKey' in existing())
+              || existing().communityPostDateKey != incoming().communityPostDateKey
+              || incoming().communityPostDailyCount == existing().communityPostDailyCount + 1
+            )
+          ) || (
+            // Atomic Claim of Admin-sent Gold Coin gift or Annual Giveaway prize (verified against /coin_transfers)
+            (!('isWalletFrozen' in existing()) || existing().isWalletFrozen == false)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'balance', 'totalEarned', 'pendingGiftIds', 'lastClaimedTransferId', 'recentTransactions', 'updatedAt'
+            ])
+            && ('lastClaimedTransferId' in incoming())
+            && isValidId(incoming().lastClaimedTransferId)
+            && exists(/databases/$(database)/documents/coin_transfers/$(incoming().lastClaimedTransferId))
+            && get(/databases/$(database)/documents/coin_transfers/$(incoming().lastClaimedTransferId)).data.status == 'pending_claim'
+            && get(/databases/$(database)/documents/coin_transfers/$(incoming().lastClaimedTransferId)).data.recipientWalletCode == walletCode
+            && getAfter(/databases/$(database)/documents/coin_transfers/$(incoming().lastClaimedTransferId)).data.status == 'claimed'
+            && incoming().balance == existing().balance + get(/databases/$(database)/documents/coin_transfers/$(incoming().lastClaimedTransferId)).data.amount
+            && incoming().totalEarned == existing().totalEarned + get(/databases/$(database)/documents/coin_transfers/$(incoming().lastClaimedTransferId)).data.amount
+          )
+        );
+      allow delete: if isValidWalletCode(walletCode) && isAdmin();
+    }
+
+    match /referrals/{referredDeviceId} {
+      allow get: if isValidId(referredDeviceId);
+      allow list: if isAdmin();
+      allow create: if isValidId(referredDeviceId)
+        && isReferralSystemEnabled()
+        && isValidReferralRecord(incoming())
+        && incoming().referredDeviceId == referredDeviceId
+        && incoming().rewardCoins == configuredReferralReward()
+        && incoming().welcomeCoins == configuredWelcomeCoins()
+        && exists(/databases/$(database)/documents/wallets/$(incoming().referrerWalletCode))
+        && incoming().createdAt == request.time;
+      allow update, delete: if isValidId(referredDeviceId) && isAdmin();
+    }
+
+    match /coin_topup_requests/{requestId} {
+      allow get: if isValidId(requestId);
+      allow list: if isAdmin();
+      allow create: if isValidId(requestId)
+        && isValidCoinTopUpRequest(incoming())
+        && incoming().status == 'pending'
+        && (!('adminNote' in incoming()) || incoming().adminNote == '')
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(requestId)
+        && isAdmin()
+        && isValidCoinTopUpRequest(incoming())
+        && incoming().walletCode == existing().walletCode
+        && incoming().deviceId == existing().deviceId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    match /fraud_alerts/{alertId} {
+      allow get: if isValidId(alertId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(alertId)
+        && isValidFraudAlert(incoming())
+        && incoming().status == 'open'
+        && (!('adminAction' in incoming()) || incoming().adminAction == '')
+        && (!('adminNote' in incoming()) || incoming().adminNote == '')
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(alertId)
+        && isAdmin()
+        && isValidFraudAlert(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(alertId) && isAdmin();
+    }
+
+    match /fraud_guards/{guardKey} {
+      allow get: if isValidId(guardKey);
+      allow list: if isAdmin();
+      allow create: if isValidId(guardKey)
+        && isValidFraudGuard(incoming())
+        && incoming().createdAt == request.time;
+      allow update, delete: if isValidId(guardKey) && isAdmin();
+    }
+
+    match /wallet_short_codes/{shortCode} {
+      allow get: if isValidShortCode(shortCode);
+      allow list: if isAdmin();
+      allow create: if isValidShortCode(shortCode)
+        && isValidWalletShortCode(incoming())
+        && incoming().shortCode == shortCode
+        && incoming().createdAt == request.time;
+      allow update, delete: if isValidShortCode(shortCode) && isAdmin();
+    }
+
+    match /community_posts/{postId} {
+      allow get: if isValidId(postId);
+      allow list: if true;
+      allow create: if isValidId(postId)
+        && isValidCommunityPost(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            incoming().status == 'pending_review'
+            && incoming().isAdultBlocked == false
+            && incoming().views == 0
+            && incoming().userAdClicks == 0
+            && (!('adminNote' in incoming()) || incoming().adminNote == '')
+            && incoming().reviewEligibleAtMs >= request.time.toMillis() + 3300000
+            && exists(/databases/$(database)/documents/wallets/$(incoming().authorWalletCode))
+            && getAfter(/databases/$(database)/documents/wallets/$(incoming().authorWalletCode)).data.communityPostDateKey == incoming().postDateKey
+            && getAfter(/databases/$(database)/documents/wallets/$(incoming().authorWalletCode)).data.communityPostDailyCount >= 1
+            && getAfter(/databases/$(database)/documents/wallets/$(incoming().authorWalletCode)).data.communityPostDailyCount <= 2
+          )
+        );
+      allow update: if isValidId(postId)
+        && isValidCommunityPost(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().authorWalletCode == existing().authorWalletCode
+        && incoming().authorShortCode == existing().authorShortCode
+        && incoming().authorDeviceId == existing().authorDeviceId
+        && (
+          (isAdmin() && incoming().updatedAt == request.time) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['views'])
+            && incoming().views == existing().views + 1) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['userAdClicks'])
+            && incoming().userAdClicks == existing().userAdClicks + 1)
+        );
+      allow delete: if isValidId(postId) && isAdmin();
+    }
+
+    match /coin_transfers/{transferId} {
+      allow get: if isValidId(transferId);
+      allow list: if isAdmin();
+      allow create: if isValidId(transferId)
+        && isAdmin()
+        && isValidCoinTransfer(incoming())
+        && incoming().status == 'pending_claim'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(transferId)
+        && isValidCoinTransfer(incoming())
+        && incoming().recipientShortCode == existing().recipientShortCode
+        && incoming().recipientWalletCode == existing().recipientWalletCode
+        && incoming().amount == existing().amount
+        && incoming().source == existing().source
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            // Terminal-state guarded claim by recipient wallet in the same atomic batch
+            existing().status == 'pending_claim'
+            && incoming().status == 'claimed'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'claimedAtMs', 'updatedAt'])
+            && getAfter(/databases/$(database)/documents/wallets/$(existing().recipientWalletCode)).data.lastClaimedTransferId == transferId
+          )
+        );
+      allow delete: if isValidId(transferId) && isAdmin();
+    }
+
+    match /annual_giveaway_rounds/{roundId} {
+      allow get: if isValidId(roundId);
+      allow list: if true;
+      allow create: if isValidId(roundId)
+        && isAdmin()
+        && isValidAnnualGiveawayRound(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(roundId)
+        && isAdmin()
+        && isValidAnnualGiveawayRound(incoming())
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(roundId) && isAdmin();
+    }
+  }
+}

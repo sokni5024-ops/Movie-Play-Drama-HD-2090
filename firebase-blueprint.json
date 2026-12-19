@@ -1,0 +1,762 @@
+{
+  "entities": {
+    "ChannelSettings": {
+      "title": "ChannelSettings",
+      "description": "Public channel branding, VIP plan pricing, QR payment image, Pre-Link Ad countdown, Quota Safe Mode and backup configuration.",
+      "type": "object",
+      "properties": {
+        "channelName": { "type": "string", "maxLength": 120 },
+        "channelHandle": { "type": "string", "maxLength": 80 },
+        "channelDescription": { "type": "string", "maxLength": 500 },
+        "channelLogo": { "type": "string", "maxLength": 450000 },
+        "subscriberCountLabel": { "type": "string", "maxLength": 40 },
+        "supportLink": { "type": "string", "maxLength": 500 },
+        "supportQrUrl": { "type": "string", "maxLength": 450000 },
+        "preLinkCountdownSeconds": { "type": "number" },
+        "autoRedirectAfterCountdown": { "type": "boolean" },
+        "preLinkStep2Enabled": { "type": "boolean" },
+        "preLinkTimerSplitMode": { "type": "string", "enum": ["auto_50_50", "custom"] },
+        "preLinkStep2Seconds": { "type": "number" },
+        "preLinkRequireScroll": { "type": "boolean" },
+        "preLinkStep2FallbackUrl": { "type": "string", "maxLength": 1000 },
+        "preLinkHumanVerifyMode": { "type": "string", "enum": ["auto_detect", "always_require", "off"] },
+        "preLinkHumanVerifyWaitSeconds": { "type": "number" },
+        "humanVerifyGuide": { "type": "object" },
+        "publicChannelUrl": { "type": "string", "maxLength": 500 },
+        "dailyVipPrice": { "type": "number" },
+        "dailyVipCurrency": { "type": "string", "maxLength": 12 },
+        "dailyVipDurationHours": { "type": "number" },
+        "monthlyVipPrice": { "type": "number" },
+        "monthlyVipCurrency": { "type": "string", "maxLength": 12 },
+        "monthlyVipDurationDays": { "type": "number" },
+        "paymentQrUrl": { "type": "string", "maxLength": 450000 },
+        "paymentAccountName": { "type": "string", "maxLength": 120 },
+        "paymentInstructions": { "type": "string", "maxLength": 600 },
+        "safeModeEnabled": { "type": "boolean" },
+        "safeModeAutoThreshold": { "type": "number" },
+        "cacheTtlMinutes": { "type": "number" },
+        "backupFrequency": { "type": "string", "enum": ["daily", "every_3_days", "weekly"] },
+        "referralEnabled": { "type": "boolean" },
+        "referralRewardCoins": { "type": "number" },
+        "referralWelcomeCoins": { "type": "number" },
+        "coinLabel": { "type": "string", "maxLength": 40 },
+        "coinDiscountEvent": { "type": "object" },
+        "coinTopUpEnabled": { "type": "boolean" },
+        "coinTopUpCurrency": { "type": "string", "maxLength": 12 },
+        "coinTopUpPackages": { "type": "array" },
+        "coinTopUpCustomRatePerUnit": { "type": "number" },
+        "coinTopUpMinCustomCoins": { "type": "number" },
+        "adRewardEnabled": { "type": "boolean" },
+        "adRewardCoinsPerClick": { "type": "number" },
+        "adRewardDailyLimit": { "type": "number" },
+        "adRewardCooldownSeconds": { "type": "number" },
+        "adRewardMinViewSeconds": { "type": "number" },
+        "adRewardRandomConfig": { "type": "object" },
+        "antiFraudConfig": { "type": "object" },
+        "contentProtection": { "type": "object" },
+        "adRotationConfig": { "type": "object" },
+        "communityEnabled": { "type": "boolean" },
+        "communityDailyLimit": { "type": "number" },
+        "communityReviewMinutes": { "type": "number" },
+        "annualSubscriptionDiscount": { "type": "object" },
+        "annualCoinGiveaway": { "type": "object" },
+        "showDirectWatchButtons": { "type": "boolean" },
+        "videoDownloaderConfig": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "channelName",
+        "channelHandle",
+        "preLinkCountdownSeconds",
+        "dailyVipPrice",
+        "monthlyVipPrice",
+        "safeModeEnabled",
+        "safeModeAutoThreshold",
+        "backupFrequency"
+      ]
+    },
+    "Movie": {
+      "title": "Movie",
+      "description": "Movie or multi-episode series posted to the Telegram-style channel feed with Google Drive / TeraBox links.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "khmerTitle": { "type": "string", "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "thumbnail": { "type": "string", "maxLength": 450000 },
+        "type": { "type": "string", "enum": ["movie", "series"] },
+        "category": { "type": "string", "maxLength": 60 },
+        "tags": { "type": "array" },
+        "year": { "type": "number" },
+        "quality": { "type": "string", "maxLength": 30 },
+        "isVipOnly": { "type": "boolean" },
+        "coinPrice": { "type": "number" },
+        "isPinned": { "type": "boolean" },
+        "primaryUrl": { "type": "string", "maxLength": 1000 },
+        "backupUrl": { "type": "string", "maxLength": 1000 },
+        "provider": { "type": "string", "enum": ["google_drive", "terabox", "external"] },
+        "episodes": { "type": "array" },
+        "views": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "type",
+        "category",
+        "isVipOnly",
+        "isPinned",
+        "views",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Ad": {
+      "title": "Ad",
+      "description": "Unlimited configurable ad banner or animated GIF/CSS creative with preset or custom dimensions and placements.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 160 },
+        "imageUrl": { "type": "string", "maxLength": 450000 },
+        "imagePool": { "type": "array" },
+        "targetUrl": { "type": "string", "maxLength": 1000 },
+        "linkPool": { "type": "array" },
+        "ctaText": { "type": "string", "maxLength": 60 },
+        "sizePreset": { "type": "string", "enum": ["728x90", "300x250", "320x50", "square", "full_width", "popup", "custom"] },
+        "customWidth": { "type": "number" },
+        "customHeight": { "type": "number" },
+        "placement": { "type": "string", "enum": ["pre_link", "top_banner", "in_feed", "sticky_bottom", "popup"] },
+        "inFeedInterval": { "type": "number" },
+        "cssAnimation": { "type": "string", "enum": ["none", "subtle_pulse", "float", "shimmer"] },
+        "isActive": { "type": "boolean" },
+        "startDate": { "type": "string", "maxLength": 40 },
+        "endDate": { "type": "string", "maxLength": 40 },
+        "requiresHumanVerify": { "type": "boolean" },
+        "clicks": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "targetUrl",
+        "sizePreset",
+        "placement",
+        "isActive",
+        "clicks",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Sponsor": {
+      "title": "Sponsor",
+      "description": "Unlimited channel sponsor with logo/banner/GIF, tier badge, custom/preset size and placement, and click counter.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 160 },
+        "tagline": { "type": "string", "maxLength": 240 },
+        "tier": { "type": "string", "enum": ["platinum", "gold", "silver", "partner"] },
+        "imageUrl": { "type": "string", "maxLength": 450000 },
+        "imagePool": { "type": "array" },
+        "targetUrl": { "type": "string", "maxLength": 1000 },
+        "linkPool": { "type": "array" },
+        "sizePreset": { "type": "string", "enum": ["728x90", "300x250", "320x50", "square", "full_width", "popup", "custom"] },
+        "customWidth": { "type": "number" },
+        "customHeight": { "type": "number" },
+        "placement": { "type": "string", "enum": ["pre_link", "top_banner", "in_feed", "sticky_bottom", "popup"] },
+        "inFeedInterval": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "clicks": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name",
+        "tier",
+        "targetUrl",
+        "sizePreset",
+        "placement",
+        "isActive",
+        "clicks",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PromoVideo": {
+      "title": "PromoVideo",
+      "description": "Unlimited promotional video links (embed or external URL) shown in-feed or inside the Pre-Link Ad screen.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 400 },
+        "videoUrl": { "type": "string", "maxLength": 1000 },
+        "embedUrl": { "type": "string", "maxLength": 1000 },
+        "thumbnailUrl": { "type": "string", "maxLength": 450000 },
+        "placement": { "type": "string", "enum": ["pre_link", "in_feed", "both"] },
+        "isActive": { "type": "boolean" },
+        "clicks": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "videoUrl",
+        "placement",
+        "isActive",
+        "clicks",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DistroKidPromoCard": {
+      "title": "DistroKidPromoCard",
+      "description": "DistroKid music release promo card with full ad-like size, placement, schedule, animation, and streaming links.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 160 },
+        "artistName": { "type": "string", "maxLength": 120 },
+        "badgeText": { "type": "string", "maxLength": 40 },
+        "ctaText": { "type": "string", "maxLength": 60 },
+        "imageUrl": { "type": "string", "maxLength": 450000 },
+        "aspectRatio": { "type": "string", "enum": ["9:16", "1:1", "4:5", "full_width", "custom"] },
+        "customWidth": { "type": "number" },
+        "customHeight": { "type": "number" },
+        "primaryUrl": { "type": "string", "maxLength": 1000 },
+        "spotifyUrl": { "type": "string", "maxLength": 1000 },
+        "appleMusicUrl": { "type": "string", "maxLength": 1000 },
+        "youtubeUrl": { "type": "string", "maxLength": 1000 },
+        "placement": { "type": "string", "enum": ["feed_showcase", "top_banner", "in_feed", "sticky_bottom", "popup", "pre_link", "all"] },
+        "inFeedInterval": { "type": "number" },
+        "cssAnimation": { "type": "string", "enum": ["none", "subtle_pulse", "float", "shimmer"] },
+        "startDate": { "type": "string", "maxLength": 40 },
+        "endDate": { "type": "string", "maxLength": 40 },
+        "isActive": { "type": "boolean" },
+        "clicks": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "imageUrl",
+        "aspectRatio",
+        "primaryUrl",
+        "placement",
+        "isActive",
+        "clicks",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Real-time user notification bell items for new movies, episodes, and admin channel announcements.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "maxLength": 600 },
+        "kind": { "type": "string", "enum": ["new_movie", "new_episode", "movie_update", "announcement", "vip_promo"] },
+        "movieId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "message", "kind", "createdAt"]
+    },
+    "VipRequest": {
+      "title": "VipRequest",
+      "description": "Anonymous device QR payment receipt submission awaiting Admin approval.",
+      "type": "object",
+      "properties": {
+        "deviceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "planType": { "type": "string", "enum": ["daily", "monthly"] },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "maxLength": 12 },
+        "receiptImage": { "type": "string", "maxLength": 450000 },
+        "note": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "vipCode": { "type": "string", "maxLength": 40 },
+        "expiresAtMs": { "type": "number" },
+        "adminNote": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "deviceId",
+        "planType",
+        "amount",
+        "currency",
+        "receiptImage",
+        "status",
+        "vipCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VipPass": {
+      "title": "VipPass",
+      "description": "Active or revoked VIP recovery code pass used for zero-login VIP verification and cross-device restoration.",
+      "type": "object",
+      "properties": {
+        "vipCode": { "type": "string", "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "deviceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "planType": { "type": "string", "enum": ["daily", "monthly"] },
+        "status": { "type": "string", "enum": ["active", "revoked"] },
+        "requestId": { "type": "string", "maxLength": 128 },
+        "expiresAtMs": { "type": "number" },
+        "note": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "vipCode",
+        "deviceId",
+        "planType",
+        "status",
+        "expiresAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuotaMetric": {
+      "title": "QuotaMetric",
+      "description": "Daily Spark Free Plan estimated Firestore Reads, Writes, Deletes, and Storage telemetry for Admin Quota Guard.",
+      "type": "object",
+      "properties": {
+        "dateKey": { "type": "string", "maxLength": 20, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "reads": { "type": "number" },
+        "writes": { "type": "number" },
+        "deletes": { "type": "number" },
+        "estimatedStorageBytes": { "type": "number" },
+        "alertLevel": { "type": "string", "enum": ["normal", "warn_70", "urgent_85", "critical_95"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dateKey", "reads", "writes", "deletes", "estimatedStorageBytes", "alertLevel", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin user record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "role", "createdAt"]
+    },
+    "UserWallet": {
+      "title": "UserWallet",
+      "description": "Zero-login viewer Gold Coin wallet, unlocked videos list, referral count, and usage report history keyed by walletCode.",
+      "type": "object",
+      "properties": {
+        "walletCode": { "type": "string", "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "shortCode": { "type": "string", "maxLength": 4, "pattern": "^[0-9]{4}$" },
+        "deviceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "balance": { "type": "number" },
+        "totalEarned": { "type": "number" },
+        "totalSpent": { "type": "number" },
+        "referralCount": { "type": "number" },
+        "referredByCode": { "type": "string", "maxLength": 40 },
+        "adRewardDateKey": { "type": "string", "maxLength": 20 },
+        "adRewardDailyCount": { "type": "number" },
+        "communityPostDateKey": { "type": "string", "maxLength": 20 },
+        "communityPostDailyCount": { "type": "number" },
+        "pendingGiftIds": { "type": "array" },
+        "lastClaimedTransferId": { "type": "string", "maxLength": 128 },
+        "unlockedItems": { "type": "array" },
+        "recentTransactions": { "type": "array" },
+        "lastDeviceType": { "type": "string", "maxLength": 60 },
+        "lastOs": { "type": "string", "maxLength": 80 },
+        "lastBrowser": { "type": "string", "maxLength": 80 },
+        "lastIpAddress": { "type": "string", "maxLength": 64 },
+        "lastFingerprintHash": { "type": "string", "maxLength": 128 },
+        "warningCount": { "type": "number" },
+        "warningMessage": { "type": "string", "maxLength": 500 },
+        "isReferralBlocked": { "type": "boolean" },
+        "isWalletFrozen": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "walletCode",
+        "deviceId",
+        "balance",
+        "totalEarned",
+        "totalSpent",
+        "referralCount",
+        "unlockedItems",
+        "recentTransactions",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReferralRecord": {
+      "title": "ReferralRecord",
+      "description": "One-time referral claim record keyed by referredDeviceId to prevent duplicate or self-referral abuse.",
+      "type": "object",
+      "properties": {
+        "referredDeviceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referredWalletCode": { "type": "string", "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "referrerWalletCode": { "type": "string", "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "rewardCoins": { "type": "number" },
+        "welcomeCoins": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "referredDeviceId",
+        "referredWalletCode",
+        "referrerWalletCode",
+        "rewardCoins",
+        "welcomeCoins",
+        "createdAt"
+      ]
+    },
+    "CoinTopUpRequest": {
+      "title": "CoinTopUpRequest",
+      "description": "Zero-login KHQR payment receipt submission for Gold Coin Top-Up awaiting Admin approval.",
+      "type": "object",
+      "properties": {
+        "walletCode": { "type": "string", "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "deviceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "packageId": { "type": "string", "maxLength": 64 },
+        "packageLabel": { "type": "string", "maxLength": 120 },
+        "coins": { "type": "number" },
+        "bonusCoins": { "type": "number" },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "maxLength": 12 },
+        "receiptImage": { "type": "string", "maxLength": 450000 },
+        "note": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "adminNote": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "walletCode",
+        "deviceId",
+        "packageLabel",
+        "coins",
+        "bonusCoins",
+        "amount",
+        "currency",
+        "receiptImage",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FraudAlert": {
+      "title": "FraudAlert",
+      "description": "Real-time anti-fraud alert sent to Admin Manager when device, browser, IP, VPN, VPS, or bot referral abuse is detected.",
+      "type": "object",
+      "properties": {
+        "eventType": { "type": "string", "enum": ["referral_fraud", "suspicious_device", "piracy_download_tool", "screen_capture", "ad_bypass", "community_18plus_blocked"] },
+        "suspectWalletCode": { "type": "string", "maxLength": 40 },
+        "suspectDeviceId": { "type": "string", "maxLength": 128 },
+        "referrerWalletCode": { "type": "string", "maxLength": 40 },
+        "deviceType": { "type": "string", "maxLength": 60 },
+        "osName": { "type": "string", "maxLength": 80 },
+        "browserName": { "type": "string", "maxLength": 80 },
+        "userAgent": { "type": "string", "maxLength": 400 },
+        "ipAddress": { "type": "string", "maxLength": 64 },
+        "country": { "type": "string", "maxLength": 80 },
+        "isp": { "type": "string", "maxLength": 160 },
+        "fingerprintHash": { "type": "string", "maxLength": 128 },
+        "isVpn": { "type": "boolean" },
+        "isVps": { "type": "boolean" },
+        "isHeadless": { "type": "boolean" },
+        "isSameDeviceOrFp": { "type": "boolean" },
+        "isSameIp": { "type": "boolean" },
+        "riskScore": { "type": "number" },
+        "reasons": { "type": "array" },
+        "status": { "type": "string", "enum": ["open", "warned", "restricted", "dismissed"] },
+        "warningMessage": { "type": "string", "maxLength": 500 },
+        "adminAction": { "type": "string", "maxLength": 80 },
+        "adminNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "eventType",
+        "suspectWalletCode",
+        "suspectDeviceId",
+        "deviceType",
+        "osName",
+        "browserName",
+        "ipAddress",
+        "fingerprintHash",
+        "isVpn",
+        "isVps",
+        "isHeadless",
+        "isSameDeviceOrFp",
+        "isSameIp",
+        "riskScore",
+        "reasons",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FraudGuard": {
+      "title": "FraudGuard",
+      "description": "Lightweight hardware fingerprint and IP guard document preventing repeat referral farming across cleared cache or browsers.",
+      "type": "object",
+      "properties": {
+        "guardType": { "type": "string", "enum": ["fingerprint", "ip"] },
+        "firstWalletCode": { "type": "string", "maxLength": 40 },
+        "firstDeviceId": { "type": "string", "maxLength": 128 },
+        "deviceType": { "type": "string", "maxLength": 60 },
+        "osName": { "type": "string", "maxLength": 80 },
+        "browserName": { "type": "string", "maxLength": 80 },
+        "ipAddress": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "guardType",
+        "firstWalletCode",
+        "firstDeviceId",
+        "deviceType",
+        "osName",
+        "browserName",
+        "createdAt"
+      ]
+    },
+    "WalletShortCode": {
+      "title": "WalletShortCode",
+      "description": "Unique 4-digit random user ID registry mapping 1000-9999 to walletCode without duplicates.",
+      "type": "object",
+      "properties": {
+        "shortCode": { "type": "string", "maxLength": 4, "pattern": "^[0-9]{4}$" },
+        "walletCode": { "type": "string", "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "deviceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shortCode", "walletCode", "deviceId", "createdAt"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "User-submitted story/movie link in General Stories (រឿងទូទៅ) with optional single user ad link, 2/day limit, 18+ filter, and 1-hour moderation gate.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "khmerTitle": { "type": "string", "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 1200 },
+        "thumbnail": { "type": "string", "maxLength": 450000 },
+        "category": { "type": "string", "maxLength": 60 },
+        "videoUrl": { "type": "string", "maxLength": 1000 },
+        "provider": { "type": "string", "enum": ["google_drive", "terabox", "external"] },
+        "userAdUrl": { "type": "string", "maxLength": 1000 },
+        "userAdTitle": { "type": "string", "maxLength": 140 },
+        "userAdClicks": { "type": "number" },
+        "authorWalletCode": { "type": "string", "maxLength": 40 },
+        "authorShortCode": { "type": "string", "maxLength": 4, "pattern": "^[0-9]{4}$" },
+        "authorDeviceId": { "type": "string", "maxLength": 128 },
+        "postDateKey": { "type": "string", "maxLength": 20, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "status": { "type": "string", "enum": ["pending_review", "approved", "rejected", "blocked_18plus"] },
+        "reviewEligibleAtMs": { "type": "number" },
+        "isAdultBlocked": { "type": "boolean" },
+        "adultBlockReason": { "type": "string", "maxLength": 300 },
+        "adminNote": { "type": "string", "maxLength": 300 },
+        "views": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "category",
+        "videoUrl",
+        "provider",
+        "userAdClicks",
+        "authorWalletCode",
+        "authorShortCode",
+        "authorDeviceId",
+        "postDateKey",
+        "status",
+        "reviewEligibleAtMs",
+        "isAdultBlocked",
+        "views",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CoinTransfer": {
+      "title": "CoinTransfer",
+      "description": "Admin-only Gold Coin gift or annual giveaway reward sent to a user's unique 4-digit code for one-click popup claiming.",
+      "type": "object",
+      "properties": {
+        "recipientShortCode": { "type": "string", "maxLength": 4, "pattern": "^[0-9]{4}$" },
+        "recipientWalletCode": { "type": "string", "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "amount": { "type": "number" },
+        "source": { "type": "string", "enum": ["admin_direct", "annual_giveaway"] },
+        "title": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "maxLength": 500 },
+        "roundYear": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending_claim", "claimed", "cancelled"] },
+        "claimedAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "recipientShortCode",
+        "recipientWalletCode",
+        "amount",
+        "source",
+        "title",
+        "message",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AnnualGiveawayRound": {
+      "title": "AnnualGiveawayRound",
+      "description": "Completed year-end Gold Coin random pool distribution round.",
+      "type": "object",
+      "properties": {
+        "year": { "type": "number" },
+        "title": { "type": "string", "maxLength": 160 },
+        "totalPoolCoins": { "type": "number" },
+        "totalDistributedCoins": { "type": "number" },
+        "requestedWinnerCount": { "type": "number" },
+        "actualWinnerCount": { "type": "number" },
+        "winners": { "type": "array" },
+        "executedAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "year",
+        "title",
+        "totalPoolCoins",
+        "totalDistributedCoins",
+        "requestedWinnerCount",
+        "actualWinnerCount",
+        "winners",
+        "executedAtMs",
+        "createdAt"
+      ]
+    },
+    "PrivateToolTarget": {
+      "title": "PrivateToolTarget",
+      "description": "Protected HTTPS target and optional backup URL for private embedded tools such as Video Downloader.",
+      "type": "object",
+      "properties": {
+        "targetUrl": { "type": "string", "maxLength": 1000 },
+        "backupUrl": { "type": "string", "maxLength": 1000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["targetUrl", "updatedAt"]
+    },
+    "VideoDownloaderDailyUsage": {
+      "title": "VideoDownloaderDailyUsage",
+      "description": "Automatic daily unique visitor counter for Video Downloader access limit (resets by YYYY-MM-DD key).",
+      "type": "object",
+      "properties": {
+        "dateKey": { "type": "string", "maxLength": 10 },
+        "usedCount": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dateKey", "usedCount", "updatedAt"]
+    },
+    "VideoDownloaderVisitor": {
+      "title": "VideoDownloaderVisitor",
+      "description": "Per-device daily slot claim preventing duplicate counts in downloader_daily_usage.",
+      "type": "object",
+      "properties": {
+        "dateKey": { "type": "string", "maxLength": 10 },
+        "deviceId": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dateKey", "deviceId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/ChannelSettings" },
+      "description": "Singleton channel configuration document (/settings/channel)."
+    },
+    "/movies/{movieId}": {
+      "schema": { "$ref": "#/entities/Movie" },
+      "description": "Public movie and multi-episode series catalog with Google Drive and TeraBox links."
+    },
+    "/ads/{adId}": {
+      "schema": { "$ref": "#/entities/Ad" },
+      "description": "Unlimited banner, GIF, and CSS-animated ads."
+    },
+    "/sponsors/{sponsorId}": {
+      "schema": { "$ref": "#/entities/Sponsor" },
+      "description": "Unlimited channel sponsors across placements and tiers."
+    },
+    "/promo_videos/{promoId}": {
+      "schema": { "$ref": "#/entities/PromoVideo" },
+      "description": "Unlimited promotional video links and embeds."
+    },
+    "/distrokid_cards/{cardId}": {
+      "schema": { "$ref": "#/entities/DistroKidPromoCard" },
+      "description": "Unlimited DistroKid music release promo cards (1080x1920 9:16, 1:1, 4:5) with streaming links."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Real-time user notification bell feed."
+    },
+    "/vip_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/VipRequest" },
+      "description": "Anonymous device QR payment receipts pending Admin approval."
+    },
+    "/vip_passes/{vipCode}": {
+      "schema": { "$ref": "#/entities/VipPass" },
+      "description": "Active VIP recovery code passes for zero-login VIP restoration."
+    },
+    "/quota_metrics/{dateKey}": {
+      "schema": { "$ref": "#/entities/QuotaMetric" },
+      "description": "Admin-only daily Firebase Spark Free Plan usage metrics."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Additional authorized admin UID records."
+    },
+    "/wallets/{walletCode}": {
+      "schema": { "$ref": "#/entities/UserWallet" },
+      "description": "Zero-login viewer Gold Coin wallets, unlocked movie/episode keys, and recent usage history."
+    },
+    "/referrals/{referredDeviceId}": {
+      "schema": { "$ref": "#/entities/ReferralRecord" },
+      "description": "One-time referral claim records preventing duplicate friend invite rewards."
+    },
+    "/coin_topup_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/CoinTopUpRequest" },
+      "description": "Zero-login KHQR Gold Coin Top-Up receipt requests pending Admin approval."
+    },
+    "/fraud_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/FraudAlert" },
+      "description": "Admin-only anti-fraud security alerts capturing device, browser, IP, VPN, and VPS abuse attempts."
+    },
+    "/fraud_guards/{guardKey}": {
+      "schema": { "$ref": "#/entities/FraudGuard" },
+      "description": "Fingerprint and IP guard keys preventing repeat self-referral gold coin farming."
+    },
+    "/wallet_short_codes/{shortCode}": {
+      "schema": { "$ref": "#/entities/WalletShortCode" },
+      "description": "Unique 4-digit code index ensuring every user has a distinct 4-digit Gold Coin ID."
+    },
+    "/community_posts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "User-submitted General Stories (រឿងទូទៅ) with 2/day limit, 1 user ad max, 18+ filter, and 1-hour moderation hold."
+    },
+    "/coin_transfers/{transferId}": {
+      "schema": { "$ref": "#/entities/CoinTransfer" },
+      "description": "Admin-only Gold Coin transfers and annual giveaway prizes claimable via popup notification."
+    },
+    "/annual_giveaway_rounds/{roundId}": {
+      "schema": { "$ref": "#/entities/AnnualGiveawayRound" },
+      "description": "Year-end Gold Coin giveaway distribution records."
+    },
+    "/private_tools/{toolId}": {
+      "schema": { "$ref": "#/entities/PrivateToolTarget" },
+      "description": "Protected private tool URL vault locked when disabled, hidden, or set to admin_only."
+    },
+    "/downloader_daily_usage/{dateKey}": {
+      "schema": { "$ref": "#/entities/VideoDownloaderDailyUsage" },
+      "description": "Daily unique user count for Video Downloader access limiting."
+    },
+    "/downloader_daily_visitors/{visitId}": {
+      "schema": { "$ref": "#/entities/VideoDownloaderVisitor" },
+      "description": "Unique daily device admission records ({dateKey}_{deviceId})."
+    }
+  }
+}

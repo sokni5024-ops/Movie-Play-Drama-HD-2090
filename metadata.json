@@ -1,0 +1,8 @@
+{
+  "name": "Movie Play Drama HD ",
+  "description": "Telegram Channel-style Movie and Series platform with Pre-Link Ad Flow, No-Login QR VIP Passes, Quota Guard, Automated Backups, and Admin Manager powered by Firebase Spark Free Plan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

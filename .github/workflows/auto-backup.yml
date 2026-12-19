@@ -1,0 +1,45 @@
+name: Daily Free Firestore JSON Backup
+
+on:
+  schedule:
+    # Runs automatically every day at 02:00 UTC (09:00 Cambodia ICT) — 100% Free on GitHub Actions
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    # Allows Admin to trigger an instant manual backup from the GitHub Actions tab
+
+permissions:
+  contents: write
+
+jobs:
+  firestore-backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run 100% Free Firestore Export Script (Spark Plan Compatible)
+        env:
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_DATABASE_ID: ${{ secrets.FIREBASE_DATABASE_ID }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: node scripts/backup-firestore.mjs
+
+      - name: Upload Backup as GitHub Artifact (30-Day Retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: firestore-backup-${{ github.run_id }}
+          path: backups/*.json
+          retention-days: 30
+
+      - name: Commit Backup Snapshot to Repository (Optional Private Repo Archive)
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "Firestore Auto-Backup Bot"
+          git add backups/
+          git diff --staged --quiet || git commit -m "chore(backup): automated daily Firestore snapshot"
+          git push || echo "Skipping git push if branch protection is enabled; backup is preserved in Actions Artifacts."
